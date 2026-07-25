@@ -113,40 +113,42 @@ module BlackBox_TB();
             rx <= 1;
 
             for (j = 0; j < `WIDTH; j = j + 1) begin
-                // if busy not set then mistake
-                #1 `DISPLAY_ERROR(busy === 1, ("%c[1;31m[ОШИБКА]%c[0m в процессе приема данных флаг busy должен быть выставлен!", `ESC, `ESC));
-
                 // (любая попытка запустить передачу данных выставлением tval игнорируется)
-                tval    <= `RANDOM_VALUE(IfSeed, Seed, 2);
+                val     <= `RANDOM_VALUE(IfSeed, Seed, 2);
                 tdata   <= `RANDOM_VALUE(IfSeed, Seed, 2);
+
+                // if busy not set then mistake
+                #1 `DISPLAY_ERROR(busy === 1, ("%c[1;31m[ОШИБКА]%c[0m в процессе приема данных флаг busy должен быть выставлен! (время %d)", `ESC, `ESC, $time));
 
                 // on new posedge giving another bit
                 @(posedge clock);
                 rx <= RandomArray[k][j];
 
                 // if rval is set then mistake
-                #1 `DISPLAY_ERROR(rval === 0, ("%c[1;31m[ОШИБКА]%c[0m в процессе приема данных флаг rval должен быть 0!", `ESC, `ESC));
+                #1 `DISPLAY_ERROR(rval === 0, ("%c[1;31m[ОШИБКА]%c[0m в процессе приема данных флаг rval должен быть 0! (время %d)", `ESC, `ESC, $time));
                 
                 // если модуль не занят передачей данных через tx, то на tx дублируется rx
-                `DISPLAY_ERROR(rx === tx,     ("%c[1;31m[ОШИБКА]%c[0m если модуль не занят передачей данных через tx, то на tx должно дублироваться rx", `ESC, `ESC));
+                `DISPLAY_ERROR(rx === tx,     ("%c[1;31m[ОШИБКА]%c[0m если модуль не занят передачей данных через tx, то на tx должно дублироваться rx (время %d)", `ESC, `ESC, $time));
             end
+
+            tval <= 0;
             
             // first half of the tests with waiting in-between, second half - with no waiting
             @(posedge clock); #1;
             
             // finished giving data, checking if rval is set and rdata has correct value
             `DISPLAY_ERROR(rval === 1 & rdata === RandomArray[k],
-                             ("%c[1;31m[ОШИБКА]%c[0m после приема данных произошла ошибка", `ESC, `ESC));
+                             ("%c[1;31m[ОШИБКА]%c[0m после приема данных произошла ошибка  (время %d)", `ESC, `ESC, $time));
             `DISPLAY_ERROR(rval === 1, 
-                             ("\tфлаг rval должен быть выставлен в 1"));
+                             ("\tфлаг rval должен быть выставлен в 1 (время %d)", $time));
             `DISPLAY_ERROR(rdata === RandomArray[k], 
-                             ("\trdata имеет неправильное значение! rdata: %d != data: %d", rdata, RandomArray[k]));
+                             ("\trdata имеет неправильное значение! rdata: %d != data: %d (время %d)", rdata, RandomArray[k], $time));
         
             if (i < NumOfAllTests) begin
                 rx <= 0;
                 repeat (2) begin
                     #1 `DISPLAY_ERROR(busy === 0, 
-                                     ("%c[1;31m[ОШИБКА]%c[0m флаг busy в перерыве должен быть выставлен в 0", `ESC, `ESC));
+                                     ("%c[1;31m[ОШИБКА]%c[0m флаг busy в перерыве должен быть выставлен в 0 (время %d)", `ESC, `ESC, $time));
                     @(posedge clock);
                 end
             end
@@ -166,8 +168,8 @@ module BlackBox_TB();
 
             // checking tx and busy are set after posedge
             @(posedge clock); #1;
-            `DISPLAY_ERROR(tx   === 1, ("%c[1;31m[ОШИБКА]%c[0m в самом начале передачи данных tx должен быть 1!",   `ESC, `ESC));
-            `DISPLAY_ERROR(busy === 1, ("%c[1;31m[ОШИБКА]%c[0m в самом начале передачи данных busy должен быть 1!", `ESC, `ESC));
+            `DISPLAY_ERROR(tx   === 1, ("%c[1;31m[ОШИБКА]%c[0m в самом начале передачи данных tx должен быть 1!, (время %d)",   `ESC, `ESC, $time));
+            `DISPLAY_ERROR(busy === 1, ("%c[1;31m[ОШИБКА]%c[0m в самом начале передачи данных busy должен быть 1! (время %d)", `ESC, `ESC, $time));
 
             for (j = 0; j < `WIDTH; j = j + 1) begin
                 // любая попытка запустить передачу данных выставлением tval игнорируется
@@ -179,11 +181,11 @@ module BlackBox_TB();
 
                 // on new posedge checking busy and tx
                 @(posedge clock); #1;
-                `DISPLAY_ERROR(busy === 1,                 ("%c[1;31m[ОШИБКА]%c[0m в процессе подачи данных флаг busy должен быть 1!", `ESC, `ESC));
-                `DISPLAY_ERROR(tx   === RandomArray[k][j], ("%c[1;31m[ОШИБКА]%c[0m в процессе подачи данных %d бит(%d) не соответствует биту %b!", `ESC, `ESC, j, tx, RandomArray[k]));
+                `DISPLAY_ERROR(busy === 1,                 ("%c[1;31m[ОШИБКА]%c[0m в процессе подачи данных флаг busy должен быть 1! (время %d)", `ESC, `ESC, $time));
+                `DISPLAY_ERROR(tx   === RandomArray[k][j], ("%c[1;31m[ОШИБКА]%c[0m в процессе подачи данных %d бит(%d) не соответствует биту %b! (время %d)", `ESC, `ESC, $time, j, tx, RandomArray[k]));
 
                 // если прием данных сработал - то ошибка
-                `DISPLAY_ERROR(rval === 0, ("%c[1;31m[ОШИБКА]%c[0m любые данные приходящие на rx пока модуль занят передачей данных - игнорируются", `ESC, `ESC));
+                `DISPLAY_ERROR(rval === 0, ("%c[1;31m[ОШИБКА]%c[0m любые данные приходящие на rx пока модуль занят передачей данных - игнорируются (время %d)", `ESC, `ESC, $time));
             end
             
             // first half of the tests with waiting in-between, second half - with no waiting
@@ -193,9 +195,9 @@ module BlackBox_TB();
                 repeat (2) begin
                     @(posedge clock); #1;
                     `DISPLAY_ERROR(tx === rx, 
-                             ("\tфлаг tx должен быть равным rx после остановки передачи"));
+                             ("\tфлаг tx должен быть равным rx после остановки передачи (время %d)", $time));
                     `DISPLAY_ERROR(busy === 0, 
-                             ("\tфлаг busy должен вернуться в 0 после остановки передачи"));
+                             ("\tфлаг busy должен вернуться в 0 после остановки передачи (время %d)", $time));
                 end
             end
         end
@@ -208,7 +210,7 @@ module BlackBox_TB();
             rx <= `RANDOM_VALUE(IfSeed, Seed, 2); 
             #1;
 
-            `DISPLAY_ERROR(rx === tx,     ("%c[1;31m[ОШИБКА]%c[0m если модуль не занят передачей данных через tx, то на tx должно дублироваться rx", `ESC, `ESC));
+            `DISPLAY_ERROR(rx === tx,     ("%c[1;31m[ОШИБКА]%c[0m если модуль не занят передачей данных через tx, то на tx должно дублироваться rx (время %d)", `ESC, `ESC, $time));
         end
 
     // При одновременном приходе на rx стартового бита и выставления признака tval
@@ -222,12 +224,12 @@ module BlackBox_TB();
             rx      <= 1;
             tval    <= 1;
             #1;
-            `DISPLAY_ERROR(busy === 1 & tx === rx, ("%c[1;31m[ОШИБКА]%c[0m в случае одновременного rx, tval выбирается прием - busy должен поменяться сразу и tx === rx", `ESC, `ESC));
+            `DISPLAY_ERROR(busy === 1 & tx === rx, ("%c[1;31m[ОШИБКА]%c[0m в случае одновременного rx, tval выбирается прием - busy должен поменяться сразу и tx === rx (время %d)", `ESC, `ESC, $time));
         end
 // ----------------------------------------------
 
         if (AllCorrect) begin
-            $display("%c[1;32mВсе тесты пройдены успешно!%c[0m", `ESC, `ESC);
+            $display("%c[1;32mВсе тесты пройдены успешно!%c[0m (время %d)", `ESC, `ESC, $time);
         end
         $finish;
     end
